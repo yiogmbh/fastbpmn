@@ -25,13 +25,13 @@ class ProcessInstance(BaseModel):
         """
         Get the elapsed time the process instance is running.
 
-        Computation is between start_time and until (if until
-        is not given then end_time is used else just now)
+        Computed from start_time to until; if until is not given,
+        end_time is used, and if that is not set either, the current time (UTC).
 
         ```python
-        elapsed = start_time - (until or self.end_time or datetime.now(tz=timezone.utc))
+        elapsed = (until or self.end_time or datetime.now(tz=timezone.utc)) - start_time
         ```
-        :param until:
+        :param until: End of the measured interval (optional, see above).
         :return: The elapsed time as a timedelta object, or None if the start time is not available.
         """
         if self.start_time is None:
