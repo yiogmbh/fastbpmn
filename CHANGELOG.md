@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - *(observability)* Remove exports from fastpbmn.lifespan not supposed being there
 
+### 📚 Documentation
+
+- *(params)* Fix elapsed time formula in ProcessInstance.duration docstring
+
 
 ## [0.7.1] - 2026-11-03
 
