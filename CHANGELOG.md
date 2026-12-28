@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🚜 Refactor
 
 - Remove unused logonly module (#38)
+- Remove the broken camunda7 run() function (#41)
 
 
 ## [0.9.0] - 2026-12-28
