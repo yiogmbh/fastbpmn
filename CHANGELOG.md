@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🚀 Features
 
-- [**breaking**] Switch from httpx to httpx2
+- [**breaking**] Switch from httpx to httpx2 (#30)
 
 ### 🐛 Bug Fixes
 
