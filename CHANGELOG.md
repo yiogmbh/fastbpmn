@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(observability)* Remove exports from fastpbmn.lifespan not supposed being there
 - *(squirrel)* Start without a configured worker name (#31)
 - *(squirrel)* Respect WORKERS and SHUFFLE_PENDING (#32)
+- *(cicd)* Generate release notes on GitHub releases (#34)
 
 ### 📚 Documentation
 
