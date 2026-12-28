@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 
+### 🚀 Features
+
+- [**breaking**] Loosen dependency limits and drop pydantic v1 support (#37)
+
 ### 🐛 Bug Fixes
 
 - *(docker)* Move latest tag only for releases (#35)
