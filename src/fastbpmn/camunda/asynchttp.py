@@ -64,6 +64,14 @@ class AsyncCamundaHTTP:
         # base_url += '' if base_url.endswith('/') else '/'
 
         auth = httpx2.BasicAuth(username, password) if username and password else None
+
+        # httpx2 logs every request URL (and puts it into error messages), so
+        # credentials must not stay part of the URL
+        url = httpx2.URL(str(base_url))
+        if url.userinfo:
+            auth = auth or httpx2.BasicAuth(url.username, url.password)
+            base_url = url.copy_with(userinfo=b"")
+
         self.http_client = httpx2.AsyncClient(
             base_url=base_url,
             headers=ACCEPT_HEADER,

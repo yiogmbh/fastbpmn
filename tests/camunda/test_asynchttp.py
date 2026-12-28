@@ -100,3 +100,37 @@ async def test_get_timeout_exits(client: AsyncCamundaHTTP, httpx_mock: HTTPXMock
 
     with pytest.raises(SystemExit, match="Timeout"):
         await client.get("/slow")
+
+
+@pytest.mark.parametrize(
+    "kwargs, expected",
+    [
+        ({}, "Basic ZGVtbzpwQHNz"),  # demo:p@ss, taken from the URL
+        ({"username": "demo", "password": "secret"}, "Basic ZGVtbzpzZWNyZXQ="),
+    ],
+)
+async def test_url_credentials_are_not_logged(
+    httpx_mock: HTTPXMock,
+    caplog: pytest.LogCaptureFixture,
+    kwargs: dict,
+    expected: str,
+):
+    client = AsyncCamundaHTTP(
+        "http://demo:p%40ss@localhost:8080/engine-rest", **kwargs
+    )
+    httpx_mock.add_response(url=f"{BASE_URL}/engine", json=[])
+    httpx_mock.add_response(url=f"{BASE_URL}/missing", status_code=404)
+
+    with caplog.at_level("INFO", logger="httpx2"):
+        await client.get("/engine")
+        with pytest.raises(httpx2.HTTPStatusError) as error:
+            await client.get_raw("/missing")
+
+    assert [r.headers["authorization"] for r in httpx_mock.get_requests()] == [
+        expected,
+        expected,
+    ]
+    assert f"{BASE_URL}/engine" in caplog.text
+    for text in (caplog.text, str(error.value)):
+        assert "demo" not in text
+        assert "p%40ss" not in text
