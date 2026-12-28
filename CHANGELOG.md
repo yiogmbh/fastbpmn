@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🐛 Bug Fixes
 
 - *(observability)* Remove exports from fastpbmn.lifespan not supposed being there
+- *(squirrel)* Start without a configured worker name (#31)
 
 ### 📚 Documentation
 
