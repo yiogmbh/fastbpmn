@@ -68,8 +68,6 @@ async def ask_oracle_dodona(input_data: OracleInput):
 # start the fastbpmn application using the included squirrel
 if __name__ == '__main__':
     import squirrel
-    from structlog_config import configure_logger
-    log = configure_logger()
 
     #structlog.stdlib.recreate_defaults(log_level=logging.INFO)
 

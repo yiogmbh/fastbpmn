@@ -30,7 +30,7 @@ def test_camunda_dumps_variables(mocked_encode_file):
     - dict
     - list
     - set
-    - pydantic models v1/v2
+    - pydantic models
     """
 
     # make sure to mock camunda_encode_file, so that we don't have to deal with files and existance here
@@ -45,12 +45,6 @@ def test_camunda_dumps_variables(mocked_encode_file):
     }
 
     from pydantic import BaseModel, Field
-    from pydantic.v1 import BaseModel as BaseModelV1
-    from pydantic.v1 import Field as FieldV1
-
-    class ModelV1(BaseModelV1):
-        a: int
-        b: str = FieldV1(..., alias="b_alias")
 
     class ModelV2(BaseModel):
         a: int
@@ -75,7 +69,6 @@ def test_camunda_dumps_variables(mocked_encode_file):
         "dict": {"a": 1},
         "list": [1, 2, 3],
         "set": {"a", "b"},
-        "model_v1": ModelV1(a=1, b_alias="test"),
         "model_v2": ModelV2(a=1, b_alias="test"),
     }
 
@@ -128,12 +121,6 @@ def test_camunda_dumps_variables(mocked_encode_file):
         {"value": '["a", "b"]', "type": "Json", "valueInfo": {}},
         {"value": '["b", "a"]', "type": "Json", "valueInfo": {}},
     ]
-    assert "model_v1" in encoded
-    assert encoded["model_v1"] == {
-        "value": '{"a": 1, "b_alias": "test"}',
-        "type": "Json",
-        "valueInfo": {},
-    }
     assert "model_v2" in encoded
     assert encoded["model_v2"] == {
         "value": '{"a":1,"b_alias":"test"}',

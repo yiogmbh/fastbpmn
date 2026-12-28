@@ -7,31 +7,8 @@ from pathlib import Path
 
 from fastbpmn.models.encoder import (
     camunda_encode_dict,
-    camunda_encode_model_v1,
     camunda_encode_model_v2,
 )
-
-
-def test_pydantic_v1():
-    """
-    Verifies that the pydantic v1 models get dumped as expected
-    """
-    from pydantic.v1 import BaseModel, Field
-
-    class Model(BaseModel):
-        a: int
-        b: str = Field(..., alias="b_alias")
-
-    model = Model(a=1, b_alias="test")
-
-    encoded = camunda_encode_model_v1(model)
-
-    # assert
-    assert encoded == {
-        "value": '{"a": 1, "b_alias": "test"}',
-        "type": "Json",
-        "valueInfo": {},
-    }
 
 
 def test_pydantic_v2():
@@ -74,28 +51,6 @@ def test_encode_dict_with_model_v2():
     Verifies that dicts with pydantic models get dumped as expected
     """
     from pydantic import BaseModel, Field
-
-    class Model(BaseModel):
-        a: int
-        b: str = Field(..., alias="b_alias")
-
-    model = Model(a=1, b_alias="test")
-
-    encoded = camunda_encode_dict({"a": 1, "b_alias": "test", "model": model})
-
-    # assert
-    assert encoded == {
-        "value": '{"a": 1, "b_alias": "test", "model": {"a": 1, "b_alias": "test"}}',
-        "type": "Json",
-        "valueInfo": {},
-    }
-
-
-def test_encode_dict_with_model_v1():
-    """
-    Verifies that dicts with pydantic models get dumped as expected
-    """
-    from pydantic.v1 import BaseModel, Field
 
     class Model(BaseModel):
         a: int

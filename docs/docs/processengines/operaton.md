@@ -36,6 +36,12 @@ The worker (`example.py`) registers two external task handlers against a `FastBP
 starts it via `squirrel.run` using the `camunda7` flavour.
 
 ```python title="example.py"
+# /// script
+# dependencies = [
+#   "fastbpmn",
+#   "structlog-config",
+# ]
+# ///
 import os
 from contextlib import asynccontextmanager
 
