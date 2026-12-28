@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - *(params)* Fix elapsed time formula in ProcessInstance.duration docstring
 
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* Keep breaking changes in 0.x (#33)
+
 
 ## [0.7.1] - 2026-11-03
 
