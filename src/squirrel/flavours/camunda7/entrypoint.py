@@ -1,4 +1,5 @@
 import re
+import uuid
 from typing import Annotated, Any
 
 import typer
@@ -56,6 +57,18 @@ def coalesce(value: Any | None, default: Any | None = None) -> Any:
     return value if value is not None else default
 
 
+def default_name(app: Any) -> str:
+    """
+    Build a name for a worker that has none configured.
+
+    Worker ids are derived from the name only. The random suffix ensures that several
+    instances of an application don't share them, otherwise the process engine would
+    allow them to lock the same task.
+    """
+    prefix = getattr(app, "name", None) or "squirrel"
+    return f"{prefix}-{uuid.uuid4().hex[:8]}"
+
+
 camunda7_app = typer.Typer()
 
 
@@ -80,7 +93,7 @@ def camunda7(
 
     Camunda7Server(
         aetpi_application,
-        name=coalesce(name, settings.name),
+        name=name or settings.name or default_name(aetpi_application),
         parallelism=coalesce(workers, settings.workers),
         shuffle_pending=coalesce(shuffle_pending, settings.shuffle_pending),
         tenant_ids=coalesce(tenants, settings.tenants),
