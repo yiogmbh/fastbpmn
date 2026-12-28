@@ -1,6 +1,7 @@
 # /// script
 # dependencies = [
-#   "fastbpmn"
+#   "fastbpmn",
+#   "structlog-config",
 # ]
 # ///
 import os

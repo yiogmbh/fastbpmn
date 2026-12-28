@@ -92,9 +92,6 @@ def shoutout(value: Greeting):
 
 
 if __name__ == '__main__':
-    from structlog_config import configure_logger
-    log = configure_logger()
-
     #structlog.stdlib.recreate_defaults(log_level=logging.INFO)
 
     squirrel.run(

@@ -7,7 +7,7 @@ from random import choice
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-import pydantic.v1
+import pydantic
 from aetpiref.typing import (
     AETPIApplication,
     AETPIReceiveCallable,
@@ -69,11 +69,6 @@ class LogOnlyExternalTaskProcessor:
 
     async def simulate_work(self, _event: event.ExternalTaskExecuteStartEvent):
 
-        class VarsV1(pydantic.v1.BaseModel):
-            x: int
-            y: int
-            z: int
-
         class VarsV2(pydantic.BaseModel):
             x: int
             y: int
@@ -113,7 +108,6 @@ class LogOnlyExternalTaskProcessor:
             z: int
 
         input_model = InputModel(**_event["variables"])
-        _ = VarsV1(**input_model.model_dump(mode="python"))
         vars_v2 = VarsV2(**input_model.model_dump(mode="python"))
 
         output_model = OutputModel(vars_v2=vars_v2)

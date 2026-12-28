@@ -11,8 +11,7 @@ from typing import Any, Dict, Optional, Union
 from uuid import UUID
 
 import magic
-from pydantic import BaseModel as BaseModelV2
-from pydantic.v1 import BaseModel as BaseModelV1
+from pydantic import BaseModel
 
 from ..errors import DatatypeNotSupported
 from .types import CamundaPrimitives
@@ -37,11 +36,7 @@ class CamundaEncoder(JSONEncoder):
                 result = o.isoformat()
             case set():
                 result = list(o)
-            case BaseModelV1():
-                # The implementation is less performant than using o.dict but it is more stable
-                # as we can ensure json serializability using pydantic internals.
-                result = json.loads(o.json(by_alias=True, ensure_ascii=False))
-            case BaseModelV2():
+            case BaseModel():
                 result = o.model_dump(mode="json", by_alias=True)
             case _:
                 result = super().default(o)
@@ -93,10 +88,7 @@ def camunda_dumps_variables(variables: Dict[str, Any]):  # noqa: ignore=C901
         ):
             # sufficient to cover the json cases
             variables[key] = camunda_encode_iterable(value)
-        elif isinstance(value, BaseModelV1):
-            # Probably never reached again ...
-            variables[key] = camunda_encode_model_v1(value)
-        elif isinstance(value, BaseModelV2):
+        elif isinstance(value, BaseModel):
             variables[key] = camunda_encode_model_v2(value)
         else:
             raise DatatypeNotSupported(
@@ -146,15 +138,7 @@ def camunda_encode_date(value: date) -> dict:
     return camunda_encode_primitive(value.isoformat(), "String")
 
 
-def camunda_encode_model_v1(value: BaseModelV1) -> dict:
-    return {
-        "value": value.json(by_alias=True, ensure_ascii=False),
-        "type": "Json",
-        "valueInfo": {},
-    }
-
-
-def camunda_encode_model_v2(value: BaseModelV2) -> dict:
+def camunda_encode_model_v2(value: BaseModel) -> dict:
     return {
         "value": value.model_dump_json(by_alias=True),
         "type": "Json",
