@@ -39,14 +39,19 @@ function "_version" {
   result = trimprefix(VERSION, "v")
 }
 
+# Development builds (e.g. v0.8.0.dev1) must not move the tags without a version,
+# they always point to the latest release.
+function "_is_dev" {
+  params = []
+  result = length(regexall("\\.dev[0-9]*$", VERSION)) > 0
+}
+
 function "_tags" {
   params = [python, os]
   result = concat(
-    [
-      "${REGISTRY}:${_version()}-python${python}-${os}",
-      "${REGISTRY}:python${python}-${os}",
-    ],
-    python == "3.14" && os == "trixie-slim" ? ["${REGISTRY}:latest"] : [],
+    ["${REGISTRY}:${_version()}-python${python}-${os}"],
+    _is_dev() ? [] : ["${REGISTRY}:python${python}-${os}"],
+    !_is_dev() && python == "3.14" && os == "trixie-slim" ? ["${REGISTRY}:latest"] : [],
   )
 }
 
