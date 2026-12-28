@@ -101,3 +101,8 @@ topo_order_commits = true
 sort_commits = "oldest"
 # Process submodules commits
 recurse_submodules = false
+
+[bump]
+# As long as the major version is 0, breaking changes bump the minor version.
+# Remove this to release 1.0.0.
+breaking_always_bump_major = false
