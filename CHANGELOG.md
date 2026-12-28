@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 
+### 🐛 Bug Fixes
+
+- *(camunda)* Keep URL credentials out of request logs (#39)
+
 ### 🚜 Refactor
 
 - Remove unused logonly module (#38)
