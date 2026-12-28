@@ -6,7 +6,7 @@ import signal
 from asyncio import CancelledError, Event, Queue, Semaphore, shield
 from contextlib import asynccontextmanager
 from datetime import timedelta
-from typing import Generator
+from typing import Annotated, Generator
 
 import structlog
 from aetpiref.typing import (
@@ -15,7 +15,7 @@ from aetpiref.typing import (
     AETPISendEvent,
     Capability,
 )
-from pydantic import HttpUrl, validate_call
+from pydantic import Field, HttpUrl, validate_call
 from structlog.contextvars import bound_contextvars
 
 from fastbpmn.aetpi import utils
@@ -96,6 +96,7 @@ class Camunda7Server:
         camunda_username: str | None = None,
         camunda_password: str | None = None,
         camunda_timeout: float | None = None,
+        camunda_poll_interval: Annotated[float, Field(gt=0)] = 1.0,
     ):
         self.app = Camunda7VariablePreprocessor(app)
         self.lifespan = LifespanOn(self.app)
@@ -129,6 +130,7 @@ class Camunda7Server:
             capabilities=[],
             business_key_alike=business_key_alike,
             shuffle=self.shuffle_pending,
+            poll_interval=camunda_poll_interval,
         )
 
     @asynccontextmanager

@@ -117,12 +117,17 @@ class SimpleExternalTaskProducer:
     """
 
     def __init__(
-        self, shutdown: Event, fetcher: TaskFetcher, queue: Queue[ExternalTaskScope]
+        self,
+        shutdown: Event,
+        fetcher: TaskFetcher,
+        queue: Queue[ExternalTaskScope],
+        poll_interval: float = 1.0,
     ):
         self.shutdown = shutdown
         self.queue = queue
         self.queue_size = queue.maxsize
         self.fetcher = fetcher
+        self.poll_interval = poll_interval
 
     @staticmethod
     def create_for_fetcher(
@@ -132,11 +137,12 @@ class SimpleExternalTaskProducer:
         capabilities: list[Capability],
         business_key_alike: re.Pattern | None = None,
         shuffle: bool = True,
+        poll_interval: float = 1.0,
     ) -> "SimpleExternalTaskProducer":
 
         fetcher = TaskFetcher(process_engine, capabilities, business_key_alike, shuffle)
 
-        return SimpleExternalTaskProducer(shutdown, fetcher, queue)
+        return SimpleExternalTaskProducer(shutdown, fetcher, queue, poll_interval)
 
     def with_capabilities(
         self, capabilities: list[Capability]
@@ -188,7 +194,7 @@ class SimpleExternalTaskProducer:
 
     async def __call__(self):
 
-        limiter = AsyncLimiter(2, 1)
+        limiter = AsyncLimiter(1, self.poll_interval)
 
         try:
             while not self.shutdown.is_set():

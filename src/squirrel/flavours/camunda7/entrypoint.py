@@ -85,6 +85,7 @@ def camunda7(
     camunda_username: str | None = None,
     camunda_password: str | None = None,
     camunda_timeout: float | None = None,
+    camunda_poll_interval: float | None = None,
 ):
     """
     Start squirrel using camunda7 flavour.
@@ -102,4 +103,7 @@ def camunda7(
         camunda_username=coalesce(camunda_username, settings.camunda_username),
         camunda_password=coalesce(camunda_password, settings.camunda_password),
         camunda_timeout=coalesce(camunda_timeout, settings.camunda_timeout),
+        camunda_poll_interval=coalesce(
+            camunda_poll_interval, settings.camunda_poll_interval
+        ),
     ).run()
