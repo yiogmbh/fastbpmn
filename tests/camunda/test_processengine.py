@@ -1,6 +1,6 @@
 from unittest.mock import AsyncMock
 
-import httpx
+import httpx2
 import pytest
 
 from fastbpmn.camunda.processengine import ProcessEngine
@@ -34,13 +34,13 @@ async def test_external_task_execution_file_variable_success(engine):
 
 @pytest.mark.asyncio
 async def test_external_task_execution_file_variable_not_found(engine):
-    engine.request.get_raw.side_effect = httpx.HTTPStatusError(
+    engine.request.get_raw.side_effect = httpx2.HTTPStatusError(
         "Not Found",
-        request=httpx.Request(
+        request=httpx2.Request(
             "GET",
             "http://localhost:8080/engine-rest/execution/exec-1/localVariables/my_var/data",
         ),
-        response=httpx.Response(404),
+        response=httpx2.Response(404),
     )
 
     success, content = await engine.external_task_execution_file_variable(
@@ -54,13 +54,13 @@ async def test_external_task_execution_file_variable_not_found(engine):
 
 @pytest.mark.asyncio
 async def test_external_task_execution_file_variable_bad_request(engine):
-    engine.request.get_raw.side_effect = httpx.HTTPStatusError(
+    engine.request.get_raw.side_effect = httpx2.HTTPStatusError(
         "Bad Request",
-        request=httpx.Request(
+        request=httpx2.Request(
             "GET",
             "http://localhost:8080/engine-rest/execution/exec-1/localVariables/my_var/data",
         ),
-        response=httpx.Response(400),
+        response=httpx2.Response(400),
     )
 
     success, content = await engine.external_task_execution_file_variable(

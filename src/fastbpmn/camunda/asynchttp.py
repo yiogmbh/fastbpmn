@@ -1,8 +1,7 @@
 import json
 from typing import Any, Optional, Union
 
-import httpx
-from httpx_auth import Basic
+import httpx2
 from pydantic import HttpUrl
 from structlog import getLogger
 
@@ -38,9 +37,9 @@ class AsyncCamundaHTTP:
 
     def __init__(
         self,
-        base_url: httpx.URL
+        base_url: httpx2.URL
         | HttpUrl
-        | str,  # ToDo[fd]: let settings export as httpx.URL
+        | str,  # ToDo[fd]: let settings export as httpx2.URL
         username: Optional[str] = None,
         password: Optional[str] = None,
         timeout: float | None = None,
@@ -64,15 +63,15 @@ class AsyncCamundaHTTP:
         # force trailing slash
         # base_url += '' if base_url.endswith('/') else '/'
 
-        auth = Basic(username, password) if username and password else None
-        self.http_client = httpx.AsyncClient(
+        auth = httpx2.BasicAuth(username, password) if username and password else None
+        self.http_client = httpx2.AsyncClient(
             base_url=base_url,
             headers=ACCEPT_HEADER,
             auth=auth,
             follow_redirects=FOLLOW_REDIRECTS,
             timeout=timeout,
         )
-        self.shttp_client = httpx.Client(
+        self.shttp_client = httpx2.Client(
             base_url=base_url,
             headers=ACCEPT_HEADER,
             auth=auth,
@@ -103,13 +102,13 @@ class AsyncCamundaHTTP:
         try:
             res = await self.http_client.get(resource, params=params)
             res.raise_for_status()
-        except httpx.TimeoutException as exc:
+        except httpx2.TimeoutException as exc:
             # Maybe set up for a retry, or continue in a retry loop
             raise SystemExit("Timeout") from exc
-        except httpx.TooManyRedirects as exc:
+        except httpx2.TooManyRedirects as exc:
             # Tell the user their URL was bad and try a different one
             raise SystemExit("Too Many Redirects") from exc
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             logger.error(exc)
             raise SystemExit(exc) from exc
 
@@ -134,13 +133,13 @@ class AsyncCamundaHTTP:
         try:
             res = self.shttp_client.get(resource, params=params)
             res.raise_for_status()
-        except httpx.TimeoutException as exc:
+        except httpx2.TimeoutException as exc:
             # Maybe set up for a retry, or continue in a retry loop
             raise SystemExit("Timeout") from exc
-        except httpx.TooManyRedirects as exc:
+        except httpx2.TooManyRedirects as exc:
             # Tell the user their URL was bad and try a different one
             raise SystemExit("Too Many Redirects") from exc
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             logger.error(exc)
             raise SystemExit(exc) from exc
 
@@ -165,13 +164,13 @@ class AsyncCamundaHTTP:
         try:
             res = await self.http_client.get(resource, params=params)
             res.raise_for_status()
-        except httpx.TimeoutException as exc:
+        except httpx2.TimeoutException as exc:
             raise exc
-        except httpx.TooManyRedirects as exc:
+        except httpx2.TooManyRedirects as exc:
             raise exc
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             raise exc
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             raise exc
 
         try:
@@ -195,16 +194,16 @@ class AsyncCamundaHTTP:
 
         try:
             res = await self.http_client.post(
-                resource, data=data_json, headers=CONTENT_TYPE_HEADER
+                resource, content=data_json, headers=CONTENT_TYPE_HEADER
             )
             res.raise_for_status()
-        except httpx.TimeoutException as exc:
+        except httpx2.TimeoutException as exc:
             raise exc
-        except httpx.TooManyRedirects as exc:
+        except httpx2.TooManyRedirects as exc:
             raise exc
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             raise exc
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             raise exc
 
         if res.status_code == 204:
@@ -234,22 +233,22 @@ class AsyncCamundaHTTP:
 
         try:
             res = await self.http_client.post(
-                resource, data=data_json, headers=CONTENT_TYPE_HEADER
+                resource, content=data_json, headers=CONTENT_TYPE_HEADER
             )
             res.raise_for_status()
-        except httpx.TimeoutException as exc:
+        except httpx2.TimeoutException as exc:
             # Maybe set up for a retry, or continue in a retry loop
             raise SystemExit("Timeout") from exc
-        except httpx.TooManyRedirects as exc:
+        except httpx2.TooManyRedirects as exc:
             # Tell the user their URL was bad and try a different one
             raise SystemExit("Too Many Redirects") from exc
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             # Todo: here we should catch Camunda PE HTTP responses and indicate as a Taskfailure.
             #   in the meantime, just show the log
             logger.error(exc.response.status_code)
             logger.error(exc.response.text)
             raise SystemExit(exc) from exc
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             # Todo: here we should catch Camunda PE HTTP responses and indicate as a Taskfailure.
             #   in the meantime, just show the log
             logger.error(exc)
@@ -281,22 +280,22 @@ class AsyncCamundaHTTP:
 
         try:
             res = await self.http_client.put(
-                resource, data=j, headers=CONTENT_TYPE_HEADER
+                resource, content=j, headers=CONTENT_TYPE_HEADER
             )
             res.raise_for_status()
-        except httpx.TimeoutException as exc:
+        except httpx2.TimeoutException as exc:
             # Maybe set up for a retry, or continue in a retry loop
             raise SystemExit("Timeout") from exc
-        except httpx.TooManyRedirects as exc:
+        except httpx2.TooManyRedirects as exc:
             # Tell the user their URL was bad and try a different one
             raise SystemExit("Too Many Redirects") from exc
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             # Todo: here we should catch Camunda PE HTTP responses and indicate as a Taskfailure.
             #   in the meantime, just show the log
             logger.error(exc.response.status_code)
             logger.error(exc.response.text)
             raise SystemExit(exc) from exc
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             # Todo: here we should catch Camunda PE HTTP responses and indicate as a Taskfailure.
             #   in the meantime, just show the log
             logger.error(exc)
@@ -320,19 +319,19 @@ class AsyncCamundaHTTP:
         try:
             res = await self.http_client.delete(resource)
             res.raise_for_status()
-        except httpx.TimeoutException as exc:
+        except httpx2.TimeoutException as exc:
             # Maybe set up for a retry, or continue in a retry loop
             raise SystemExit("Timeout") from exc
-        except httpx.TooManyRedirects as exc:
+        except httpx2.TooManyRedirects as exc:
             # Tell the user their URL was bad and try a different one
             raise SystemExit("Too Many Redirects") from exc
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             # Todo: here we should catch Camunda PE HTTP responses and indicate as a Taskfailure.
             #   in the meantime, just show the log
             logger.error(exc.response.status_code)
             logger.error(exc.response.text)
             # raise SystemExit(exc) from exc
-        except httpx.HTTPError as exc:
+        except httpx2.HTTPError as exc:
             # Todo: here we should catch Camunda PE HTTP responses and indicate as a Taskfailure.
             #   in the meantime, just show the log
             logger.error(exc)

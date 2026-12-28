@@ -2,7 +2,7 @@ import copy
 import logging
 from typing import Any, List, Optional, Tuple
 
-import httpx
+import httpx2
 from aetpiref.typing import TaskScope, NO_TENANT, TENANT_UNSPECIFIED
 from pydantic import HttpUrl
 from pydantic.alias_generators import to_snake
@@ -30,7 +30,7 @@ from .utils import correlate_message_response, get_pending_tasks_response
 logger = getLogger(__name__)
 
 
-def raise_known(exc: httpx.HTTPStatusError):
+def raise_known(exc: httpx2.HTTPStatusError):
 
     if exc.response.status_code == 500:
         response_json = exc.response.json()
@@ -142,7 +142,7 @@ class ProcessEngine:
             execution_id_hierarchy = recursive_execution_ids(activity_instances, [])
 
             return execution_id_hierarchy.get(execution_id)
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (500,):
                 raise RetryableError("Unable to retrieve execution ids")
             raise exc
@@ -168,7 +168,7 @@ class ProcessEngine:
             return await self.request.get_raw(
                 f"/execution/{execution_id}/localVariables", params=params
             )
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (500,):
                 raise RetryableError(
                     f"Unable to retrieve variables for execution id {execution_id}"
@@ -188,7 +188,7 @@ class ProcessEngine:
             return await self.request.get_raw(
                 f"/task/{task_id}/variables", params=params
             )
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (500,):
                 return False
             raise exc
@@ -220,9 +220,9 @@ class ProcessEngine:
 
         try:
             await self.request.post_raw(f"/external-task/{task_id}/lock", data=params)
-        except httpx.TimeoutException:
+        except httpx2.TimeoutException:
             return False
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (400, 404):
                 return False
             raise_known(exc)
@@ -257,9 +257,9 @@ class ProcessEngine:
             await self.request.post_raw(
                 f"/external-task/{task_id}/extendLock", data=params
             )
-        except httpx.TimeoutException:
+        except httpx2.TimeoutException:
             return False
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (400, 404):
                 return False
             raise_known(exc)
@@ -312,9 +312,9 @@ class ProcessEngine:
             response = await self.request.post_raw("/message", data=params)
 
             return correlate_message_response(response)
-        except httpx.TimeoutException:
+        except httpx2.TimeoutException:
             return None
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (400,):
                 raise CorrelateMessageError.of_http_status_error(exc)
             if exc.response.status_code in (400, 403):
@@ -340,9 +340,9 @@ class ProcessEngine:
 
         try:
             await self.request.post_raw("/signal", data=params)
-        except httpx.TimeoutException:
+        except httpx2.TimeoutException:
             return False
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (400, 403):
                 return False
             raise_known(exc)
@@ -385,7 +385,7 @@ class ProcessEngine:
             await self.request.post_raw(
                 f"/external-task/{task_id}/complete", data=params
             )
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (400, 404):
                 return False
 
@@ -442,7 +442,7 @@ class ProcessEngine:
             await self.request.post_raw(
                 f"/external-task/{task_id}/failure", data=params
             )
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (400, 404):
                 return False
 
@@ -490,7 +490,7 @@ class ProcessEngine:
             await self.request.post_raw(
                 f"/external-task/{task_id}/bpmnError", data=params
             )
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (400, 404):
                 return False
 
@@ -517,7 +517,7 @@ class ProcessEngine:
                 binary=True,
             )
             return True, content
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (400, 404):
                 return False, None
             raise exc
@@ -539,7 +539,7 @@ class ProcessEngine:
                 binary=True,
             )
             return True, content
-        except httpx.HTTPStatusError as exc:
+        except httpx2.HTTPStatusError as exc:
             if exc.response.status_code in (400, 404):
                 return False, None
             raise exc

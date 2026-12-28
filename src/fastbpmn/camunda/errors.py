@@ -1,4 +1,4 @@
-from httpx import HTTPStatusError
+from httpx2 import HTTPStatusError
 
 
 class Error(Exception):
