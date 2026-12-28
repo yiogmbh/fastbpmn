@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🐛 Bug Fixes
 
 - *(docker)* Move latest tag only for releases (#35)
+- *(cicd)* Commit uv.lock when preparing a release (#36)
 
 
 ## [0.8.0] - 2026-12-28
