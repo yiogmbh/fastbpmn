@@ -46,7 +46,7 @@ Target: `py311`, isort `force-single-line = true`.
 
 - `pytest-asyncio` with `asyncio_mode = auto` — async test functions need no decorator.
 - `asyncio_default_fixture_loop_scope = "module"` — fixture scope for async fixtures.
-- Uses `pyfakefs` (filesystem faking), `pytest-httpx` (HTTP mocking), `assertpy` (fluent assertions).
+- Uses `pyfakefs` (filesystem faking), `pytest-httpx` (HTTP mocking, `httpx2` extra), `assertpy` (fluent assertions).
 - Coverage via `pytest-cov`, report: `--cov=src --cov-report=term-missing`.
 
 ## Docker
@@ -72,6 +72,7 @@ Generated via `git-cliff` (conventional commits). Config: `cliff.toml`.
 ## Notable
 
 - `ruff.toml` is empty — all config lives in `pyproject.toml`.
+- HTTP client is `httpx2`, **not** `httpx`. Pass JSON strings as `content=`, not `data=` (deprecated).
 - `http_tests/` is gitignored — local JetBrains HTTP Client test files.
 - Dependency injection system modeled after FastAPI (`Depends()`, `build_dependant()`).
 - Routing uses predicate-based matchers (topic, process definition key, tenant) with scoring.

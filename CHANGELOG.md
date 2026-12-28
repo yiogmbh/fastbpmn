@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 
+### 🚀 Features
+
+- [**breaking**] Switch from httpx to httpx2
+
 ### 🐛 Bug Fixes
 
 - *(observability)* Remove exports from fastpbmn.lifespan not supposed being there
