@@ -16,9 +16,10 @@ SquirrelName = Annotated[
 ]
 
 SquirrelWorkers = Annotated[
-    int,
+    int | None,
     typer.Option(
         "--workers",
+        help="Number of tasks handled in parallel (default: WORKERS or 10)",
         min=1,
         envvar=["SQUIRREL_WORKERS"],
     ),

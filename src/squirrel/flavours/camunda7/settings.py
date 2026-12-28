@@ -11,5 +11,4 @@ class Camunda7SquirrelSettings(Camunda7Settings):
             mode="python",
             by_alias=True,
             exclude_unset=True,
-            exclude_defaults=True,
         )

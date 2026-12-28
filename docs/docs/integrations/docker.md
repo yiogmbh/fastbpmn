@@ -43,6 +43,8 @@ The container exposes no ports by default. It runs `squirrel run` as the entrypo
 | `MODULE_NAME` | `app.app` | Python module path for the worker application |
 | `VARIABLE_NAME` | `app` | Variable name within the module |
 | `NAME` | name of the application and a random suffix | Name of the worker, used to build its worker IDs. If you set it, use a different name for each instance |
+| `WORKERS` | `10` | Number of tasks handled in parallel |
+| `SHUFFLE_PENDING` | `true` | Whether to handle pending tasks in random order |
 | `PYTHONPATH` | (appended) | Additional Python path entries |
 
 ## Building locally

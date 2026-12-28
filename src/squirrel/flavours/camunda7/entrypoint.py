@@ -21,10 +21,10 @@ def httpurl(value: str) -> HttpUrl:
 
 
 ShufflePending = Annotated[
-    bool,
+    bool | None,
     typer.Option(
         is_flag=True,
-        help="Whether to shuffle pending tasks or not",
+        help="Whether to shuffle pending tasks or not (default: SHUFFLE_PENDING or true)",
         envvar="CAMUNDA_SHUFFLE_PENDING",
     ),
 ]
@@ -76,12 +76,12 @@ camunda7_app = typer.Typer()
 def camunda7(
     aetpi_application: SquirrelApp,
     name: SquirrelName = None,
-    workers: SquirrelWorkers = 10,
+    workers: SquirrelWorkers = None,
     # camunda7 flavour specific arguments
     camunda_url: CamundaUrl = None,
     tenants: Tenants = None,
     business_key_alike: BusinessKeyAlike = None,
-    shuffle_pending: ShufflePending = True,
+    shuffle_pending: ShufflePending = None,
     camunda_username: str | None = None,
     camunda_password: str | None = None,
     camunda_timeout: float | None = None,
