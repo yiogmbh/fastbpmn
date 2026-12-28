@@ -40,6 +40,7 @@ def run(
     camunda_username: str | None = None,
     camunda_password: str | None = None,
     camunda_timeout: float | None = None,
+    camunda_poll_interval: float | None = None,
 ):
     """
     Start squirrel using camunda7 flavour providing configuration by kwargs

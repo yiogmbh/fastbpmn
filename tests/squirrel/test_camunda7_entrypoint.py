@@ -164,3 +164,36 @@ def test_cli_workers_and_shuffle(
     assert result.exit_code == 0, result.output
     assert servers[0].parallelism == workers
     assert servers[0].shuffle_pending is shuffle
+
+
+@pytest.mark.parametrize(
+    ("env", "kwargs", "expected"),
+    [
+        ({}, {}, 1.0),
+        ({"CAMUNDA_POLL_INTERVAL": "2"}, {}, 2.0),
+        ({"CAMUNDA_POLL_INTERVAL": "2"}, {"camunda_poll_interval": 0.5}, 0.5),
+    ],
+)
+def test_run_poll_interval(
+    servers: list[Camunda7Server],
+    monkeypatch: pytest.MonkeyPatch,
+    env: dict[str, str],
+    kwargs: dict[str, float],
+    expected: float,
+):
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+
+    squirrel.run(FastBPMN(), flavour="camunda7", **kwargs)
+
+    assert servers[0].producer.poll_interval == expected
+
+
+def test_run_takes_poll_interval_from_settings(
+    servers: list[Camunda7Server], monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("CAMUNDA_POLL_INTERVAL", "2")
+
+    squirrel.run(FastBPMN(), settings=Camunda7SquirrelSettings())
+
+    assert servers[0].producer.poll_interval == 2.0

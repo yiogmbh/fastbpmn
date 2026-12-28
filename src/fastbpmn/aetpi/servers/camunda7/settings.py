@@ -18,6 +18,9 @@ class Camunda7Settings(BaseSettings):
 
     shuffle_pending: bool = True
 
+    camunda_poll_interval: Annotated[float, Field(gt=0)] = 1.0
+    """ seconds between two queries for pending tasks """
+
     business_key_alike: re.Pattern | None = None
 
     camunda_url: HttpUrl | None = None
