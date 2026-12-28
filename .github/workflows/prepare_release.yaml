@@ -58,7 +58,7 @@ jobs:
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add pyproject.toml CHANGELOG.md
+          git add pyproject.toml uv.lock CHANGELOG.md
           git commit -m "chore(release): prepare for ${{ steps.checks.outputs.bumped }}"
           git tag -a -m "${{ steps.checks.outputs.bumped }}" ${{ steps.checks.outputs.bumped }}
           git push --follow-tags
