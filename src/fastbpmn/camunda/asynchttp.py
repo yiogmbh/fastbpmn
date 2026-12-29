@@ -1,4 +1,6 @@
+import asyncio
 import json
+import re
 from typing import Any, Optional, Union
 
 import httpx2
@@ -10,6 +12,10 @@ from .json import CamundaJSONEncoder
 ACCEPT_HEADER = {"accept": "application/json"}
 CONTENT_TYPE_HEADER = {"content-type": "application/json"}
 FOLLOW_REDIRECTS = True
+# Seconds to wait before a request answered with 401 is sent again. Camunda 7 locks
+# a user for a few seconds after a failed login and rejects even valid credentials
+# meanwhile, so the first delay has to be longer than that lock (3s by default).
+UNAUTHORIZED_RETRY_DELAYS = (4.0, 8.0)
 
 logger = getLogger(__name__)
 
@@ -72,6 +78,15 @@ class AsyncCamundaHTTP:
             auth = auth or httpx2.BasicAuth(url.username, url.password)
             base_url = url.copy_with(userinfo=b"")
 
+        if password and re.search(r"%[0-9A-Fa-f]{2}", password):
+            logger.warning(
+                "camunda_password contains '%XX' sequences and is used exactly as "
+                "written. If it was copied from a URL, decode it first."
+            )
+
+        self.username = username or url.username or None
+        self.host = url.host
+
         self.http_client = httpx2.AsyncClient(
             base_url=base_url,
             headers=ACCEPT_HEADER,
@@ -95,6 +110,29 @@ class AsyncCamundaHTTP:
             del self.http_client
         except AttributeError:
             pass
+
+    async def _send(self, method: str, resource: str, **kwargs: Any) -> httpx2.Response:
+        """
+        Send a request and send it again if it was answered with 401. Such a request
+        was not executed by the engine, so repeating it is safe for any method.
+        """
+        for delay in UNAUTHORIZED_RETRY_DELAYS:
+            res = await self.http_client.request(method, resource, **kwargs)
+            if res.status_code != 401:
+                return res
+
+            logger.warning(
+                "Camunda at %s rejected the credentials of user %s (wrong password or "
+                "user temporarily locked), retrying %s %s in %ss",
+                self.host,
+                self.username,
+                method,
+                resource,
+                delay,
+            )
+            await asyncio.sleep(delay)
+
+        return await self.http_client.request(method, resource, **kwargs)
 
     async def get(
         self, resource: str, params: dict = None, binary: bool = False
@@ -170,7 +208,7 @@ class AsyncCamundaHTTP:
         """
 
         try:
-            res = await self.http_client.get(resource, params=params)
+            res = await self._send("GET", resource, params=params)
             res.raise_for_status()
         except httpx2.TimeoutException as exc:
             raise exc
@@ -201,8 +239,8 @@ class AsyncCamundaHTTP:
         data_json = prepare_http_data(data)
 
         try:
-            res = await self.http_client.post(
-                resource, content=data_json, headers=CONTENT_TYPE_HEADER
+            res = await self._send(
+                "POST", resource, content=data_json, headers=CONTENT_TYPE_HEADER
             )
             res.raise_for_status()
         except httpx2.TimeoutException as exc:
@@ -231,7 +269,7 @@ class AsyncCamundaHTTP:
         self, resource: str, data: Optional[Union[dict, str]]
     ) -> Optional[dict] | list:
         """
-        Perform POST request and return result
+        Perform POST request and return result. Raises httpx2.HTTPError on failure.
 
         :param resource: path to Camunda API endpoint
         :param data:
@@ -239,28 +277,10 @@ class AsyncCamundaHTTP:
 
         data_json = prepare_http_data(data)
 
-        try:
-            res = await self.http_client.post(
-                resource, content=data_json, headers=CONTENT_TYPE_HEADER
-            )
-            res.raise_for_status()
-        except httpx2.TimeoutException as exc:
-            # Maybe set up for a retry, or continue in a retry loop
-            raise SystemExit("Timeout") from exc
-        except httpx2.TooManyRedirects as exc:
-            # Tell the user their URL was bad and try a different one
-            raise SystemExit("Too Many Redirects") from exc
-        except httpx2.HTTPStatusError as exc:
-            # Todo: here we should catch Camunda PE HTTP responses and indicate as a Taskfailure.
-            #   in the meantime, just show the log
-            logger.error(exc.response.status_code)
-            logger.error(exc.response.text)
-            raise SystemExit(exc) from exc
-        except httpx2.HTTPError as exc:
-            # Todo: here we should catch Camunda PE HTTP responses and indicate as a Taskfailure.
-            #   in the meantime, just show the log
-            logger.error(exc)
-            raise SystemExit(exc) from exc
+        res = await self.http_client.post(
+            resource, content=data_json, headers=CONTENT_TYPE_HEADER
+        )
+        res.raise_for_status()
 
         if res.status_code == 204:
             return None
