@@ -3,7 +3,9 @@ import json
 import httpx2
 import pytest
 from pytest_httpx import HTTPXMock
+from structlog.testing import capture_logs
 
+from fastbpmn.camunda import asynchttp
 from fastbpmn.camunda.asynchttp import AsyncCamundaHTTP
 
 BASE_URL = "http://localhost:8080/engine-rest"
@@ -115,9 +117,7 @@ async def test_url_credentials_are_not_logged(
     kwargs: dict,
     expected: str,
 ):
-    client = AsyncCamundaHTTP(
-        "http://demo:p%40ss@localhost:8080/engine-rest", **kwargs
-    )
+    client = AsyncCamundaHTTP("http://demo:p%40ss@localhost:8080/engine-rest", **kwargs)
     httpx_mock.add_response(url=f"{BASE_URL}/engine", json=[])
     httpx_mock.add_response(url=f"{BASE_URL}/missing", status_code=404)
 
@@ -134,3 +134,58 @@ async def test_url_credentials_are_not_logged(
     for text in (caplog.text, str(error.value)):
         assert "demo" not in text
         assert "p%40ss" not in text
+
+
+@pytest.fixture()
+def no_retry_delay(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(asynchttp, "UNAUTHORIZED_RETRY_DELAYS", (0.0, 0.0))
+
+
+@pytest.mark.parametrize("method", ["get_raw", "post_raw"])
+async def test_unauthorized_request_is_sent_again(
+    client: AsyncCamundaHTTP,
+    httpx_mock: HTTPXMock,
+    no_retry_delay: None,
+    method: str,
+):
+    httpx_mock.add_response(status_code=401)
+    httpx_mock.add_response(json={"ok": True})
+
+    args = ("/task", None) if method == "post_raw" else ("/task",)
+
+    assert await getattr(client, method)(*args) == {"ok": True}
+    assert len(httpx_mock.get_requests()) == 2
+
+
+async def test_unauthorized_request_gives_up(
+    client: AsyncCamundaHTTP, httpx_mock: HTTPXMock, no_retry_delay: None
+):
+    for _ in range(3):
+        httpx_mock.add_response(status_code=401)
+
+    with pytest.raises(httpx2.HTTPStatusError):
+        await client.post_raw("/task", {})
+
+    assert len(httpx_mock.get_requests()) == 3
+
+
+@pytest.mark.parametrize(
+    "response",
+    [{"status_code": 401}, {"status_code": 503}],
+)
+async def test_post_raises_instead_of_exiting(
+    client: AsyncCamundaHTTP, httpx_mock: HTTPXMock, response: dict
+):
+    httpx_mock.add_response(**response)
+
+    with pytest.raises(httpx2.HTTPStatusError):
+        await client.post("/external-task", {})
+
+
+@pytest.mark.parametrize("password, warned", [("p%40ss", True), ("p@ss%", False)])
+def test_warns_about_encoded_password(password: str, warned: bool):
+    with capture_logs() as logs:
+        AsyncCamundaHTTP(BASE_URL, username="demo", password=password)
+
+    assert any("%XX" in entry["event"] for entry in logs) is warned
+    assert password not in str(logs)

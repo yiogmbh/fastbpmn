@@ -5,6 +5,7 @@ from asyncio.queues import Queue, QueueFull
 from random import shuffle as shuffle_topics
 from typing import Callable, Protocol
 
+import httpx2
 import structlog
 from aetpiref.typing import Capability, ExternalTaskScope, TaskScope
 from aiolimiter import AsyncLimiter
@@ -14,6 +15,26 @@ from fastbpmn.aetpi.utils import create_externaltask_scope
 from fastbpmn.camunda import ProcessEngine
 
 logger = structlog.get_logger(__name__)
+
+# Delays between failed polls: doubled from the first one up to the maximum. The first
+# one outlasts the lock Camunda 7 puts on a user after a failed login. Rejected
+# credentials get a higher maximum, as every attempt locks that user for everyone.
+FIRST_RETRY_DELAY = 5.0
+MAX_RETRY_DELAY = 60.0
+MAX_UNAUTHORIZED_RETRY_DELAY = 300.0
+
+
+def describe_poll_error(exc: httpx2.HTTPError) -> str:
+    if not isinstance(exc, httpx2.HTTPStatusError):
+        return f"{type(exc).__name__}: {exc}"
+
+    if exc.response.status_code == 401:
+        return (
+            "401 Unauthorized, check the Camunda credentials "
+            "(or the user is temporarily locked)"
+        )
+
+    return f"{exc.response.status_code} {exc.response.text}".strip()
 
 
 class PendingExternalTasks(Protocol):
@@ -192,15 +213,49 @@ class SimpleExternalTaskProducer:
             logger.error("error when trying to put work into queue", exc_info=e)
             raise e from e
 
+    async def _pause(self, seconds: float):
+        """
+        Wait before the next poll, but stop waiting on shutdown. The shutdown event is
+        checked in short steps, because a signal handler setting it does not wake up
+        the event loop.
+        """
+        loop = asyncio.get_running_loop()
+        end = loop.time() + seconds
+        while not self.shutdown.is_set() and (left := end - loop.time()) > 0:
+            await asyncio.sleep(min(left, 0.5))
+
     async def __call__(self):
 
         limiter = AsyncLimiter(1, self.poll_interval)
+        retry_delay = FIRST_RETRY_DELAY
 
         try:
             while not self.shutdown.is_set():
                 async with limiter:
                     # 1) Get the pending tasks
-                    pending_tasks = await self._get_pending_tasks()
+                    try:
+                        pending_tasks = await self._get_pending_tasks()
+                    except httpx2.HTTPError as exc:
+                        unauthorized = (
+                            isinstance(exc, httpx2.HTTPStatusError)
+                            and exc.response.status_code == 401
+                        )
+                        max_delay = (
+                            MAX_UNAUTHORIZED_RETRY_DELAY
+                            if unauthorized
+                            else MAX_RETRY_DELAY
+                        )
+                        delay = min(retry_delay, max_delay)
+                        logger.error(
+                            "poll_failed: %s, retrying in %ss",
+                            describe_poll_error(exc),
+                            delay,
+                        )
+                        await self._pause(delay)
+                        retry_delay = delay * 2
+                        continue
+
+                    retry_delay = FIRST_RETRY_DELAY
                     # 2) Put the pending tasks into the queue
                     self._put_tasks_into_queue(pending_tasks)
 
